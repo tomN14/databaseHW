@@ -93,10 +93,11 @@ export default function ProductsPage() {
 
   async function handleCreate() {
     setSaving(true);
+    const intPrice = formProductPrice ? Math.round(Number(formProductPrice)) : 0;
     const payload: Record<string, unknown> = {
       productName: formProductName || null,
       description: formDescription || null,
-      productPrice: formProductPrice ? Number(formProductPrice) : 0,
+      productPrice: intPrice,
       stockQuantity: formStockQuantity || null,
     };
     if (formProductID.trim()) payload.productID = Number(formProductID);
@@ -126,13 +127,16 @@ export default function ProductsPage() {
     if (!editProduct) return;
     setSaving(true);
     try {
+      const intPrice = formProductPrice
+        ? Math.round(Number(formProductPrice))
+        : 0;
       const { error: updateError } = await supabase
         .from("Products")
         .update({
           productID: formProductID ? Number(formProductID) : editProduct.productID,
           productName: formProductName || null,
           description: formDescription || null,
-          productPrice: formProductPrice ? Number(formProductPrice) : 0,
+          productPrice: intPrice,
           stockQuantity: formStockQuantity || null,
         })
         .eq("id", editProduct.id);
@@ -281,15 +285,15 @@ export default function ProductsPage() {
               />
             </Field>
             <Field>
-              <Label>Price</Label>
+              <Label>Price (integer)</Label>
               <Input
                 name="productPrice"
                 type="number"
                 min={0}
-                step="0.01"
+                step={1}
                 value={formProductPrice}
                 onChange={(e) => setFormProductPrice(e.target.value)}
-                placeholder="0.00"
+                placeholder="0"
               />
             </Field>
             <Field>
@@ -353,12 +357,12 @@ export default function ProductsPage() {
               />
             </Field>
             <Field>
-              <Label>Price</Label>
+              <Label>Price (integer)</Label>
               <Input
                 name="productPrice"
                 type="number"
                 min={0}
-                step="0.01"
+                step={1}
                 value={formProductPrice}
                 onChange={(e) => setFormProductPrice(e.target.value)}
               />
