@@ -93,25 +93,33 @@ export default function ProductsPage() {
 
   async function handleCreate() {
     setSaving(true);
-    try {
-      const payload: Record<string, unknown> = {
-        productName: formProductName || null,
-        description: formDescription || null,
-        productPrice: formProductPrice ? Number(formProductPrice) : 0,
-        stockQuantity: formStockQuantity || null,
-      };
-      if (formProductID.trim()) payload.productID = Number(formProductID);
-      const { error: insertError } = await supabase
-        .from("Products")
-        .insert(payload);
-      if (insertError) throw insertError;
-      setCreateOpen(false);
-      load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to create product");
-    } finally {
+    const payload: Record<string, unknown> = {
+      productName: formProductName || null,
+      description: formDescription || null,
+      productPrice: formProductPrice ? Number(formProductPrice) : 0,
+      stockQuantity: formStockQuantity || null,
+    };
+    if (formProductID.trim()) payload.productID = Number(formProductID);
+
+    const { error: insertError } = await supabase
+      .from("Products")
+      .insert(payload);
+
+    if (insertError) {
+      const message =
+        (insertError as any).message ||
+        (insertError as any).error_description ||
+        (insertError as any).hint ||
+        "Failed to create product";
+      console.error("Create product error:", insertError);
+      setError(message);
       setSaving(false);
+      return;
     }
+
+    setCreateOpen(false);
+    load();
+    setSaving(false);
   }
 
   async function handleEdit() {

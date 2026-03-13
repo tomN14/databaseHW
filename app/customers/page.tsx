@@ -14,11 +14,11 @@ import { Field, Label } from "../../components/ui/fieldset";
 import { Input } from "../../components/ui/input";
 
 type Customer = {
-  id: string;
-  name?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  [key: string]: unknown;
+  id: number;
+  created_at: string;
+  firstname: string | null;
+  lastname: string | null;
+  email: string | null;
 };
 
 async function fetchCustomers() {
@@ -46,12 +46,12 @@ export default function CustomersPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editCustomer, setEditCustomer] = useState<Customer | null>(null);
   const [deleteCustomer, setDeleteCustomer] = useState<Customer | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const [formName, setFormName] = useState("");
+  const [formFirstName, setFormFirstName] = useState("");
+  const [formLastName, setFormLastName] = useState("");
   const [formEmail, setFormEmail] = useState("");
-  const [formPhone, setFormPhone] = useState("");
 
   const load = () => {
     setLoading(true);
@@ -69,35 +69,44 @@ export default function CustomersPage() {
   }, []);
 
   function openCreate() {
-    setFormName("");
+    setFormFirstName("");
+    setFormLastName("");
     setFormEmail("");
-    setFormPhone("");
     setCreateOpen(true);
   }
 
   function openEdit(c: Customer) {
-    setFormName(c.name ?? "");
+    setFormFirstName(c.firstname ?? "");
+    setFormLastName(c.lastname ?? "");
     setFormEmail(c.email ?? "");
-    setFormPhone(c.phone ?? "");
     setEditCustomer(c);
   }
 
   async function handleCreate() {
     setSaving(true);
-    try {
-      const { error: insertError } = await supabase.from("customers").insert({
-        name: formName || null,
+    const { error: insertError } = await supabase
+      .from("customers")
+      .insert({
+        firstname: formFirstName || null,
+        lastname: formLastName || null,
         email: formEmail || null,
-        phone: formPhone || null,
       });
-      if (insertError) throw insertError;
-      setCreateOpen(false);
-      load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to create customer");
-    } finally {
+
+    if (insertError) {
+      const message =
+        (insertError as any).message ||
+        (insertError as any).error_description ||
+        (insertError as any).hint ||
+        "Failed to create customer";
+      console.error("Create customer error:", insertError);
+      setError(message);
       setSaving(false);
+      return;
     }
+
+    setCreateOpen(false);
+    load();
+    setSaving(false);
   }
 
   async function handleEdit() {
@@ -107,9 +116,9 @@ export default function CustomersPage() {
       const { error: updateError } = await supabase
         .from("customers")
         .update({
-          name: formName || null,
+          firstname: formFirstName || null,
+          lastname: formLastName || null,
           email: formEmail || null,
-          phone: formPhone || null,
         })
         .eq("id", editCustomer.id);
       if (updateError) throw updateError;
@@ -174,9 +183,9 @@ export default function CustomersPage() {
         <table className="w-full table-auto">
           <thead>
             <tr>
-              <th className={thStyle}>Name</th>
+              <th className={thStyle}>First name</th>
+              <th className={thStyle}>Last name</th>
               <th className={thStyle}>Email</th>
-              <th className={thStyle}>Phone</th>
               <th className={`${thStyle} text-right`}>Actions</th>
             </tr>
           </thead>
@@ -184,10 +193,10 @@ export default function CustomersPage() {
             {customers.map((c) => (
               <tr key={c.id} className="hover:bg-zinc-800/50">
                 <td className={tdStyle}>
-                  {c.name ?? "—"}
+                  {c.firstname ?? "—"}
                 </td>
+                <td className={tdStyle}>{c.lastname ?? "—"}</td>
                 <td className={tdStyle}>{c.email ?? "—"}</td>
-                <td className={tdStyle}>{c.phone ?? "—"}</td>
                 <td className={`${tdStyle} text-right`}>
                   <Button
                     plain
@@ -218,16 +227,25 @@ export default function CustomersPage() {
       <Dialog open={createOpen} onClose={setCreateOpen} size="md">
         <DialogTitle>Create User</DialogTitle>
         <DialogDescription>
-          Add a new customer. All fields are optional.
+          Add a new customer.
         </DialogDescription>
         <DialogBody>
           <Field>
-            <Label>Name</Label>
+            <Label>First name</Label>
             <Input
-              name="name"
-              value={formName}
-              onChange={(e) => setFormName(e.target.value)}
-              placeholder="Full name"
+              name="firstname"
+              value={formFirstName}
+              onChange={(e) => setFormFirstName(e.target.value)}
+              placeholder="First name"
+            />
+          </Field>
+          <Field>
+            <Label>Last name</Label>
+            <Input
+              name="lastname"
+              value={formLastName}
+              onChange={(e) => setFormLastName(e.target.value)}
+              placeholder="Last name"
             />
           </Field>
           <Field>
@@ -238,15 +256,6 @@ export default function CustomersPage() {
               value={formEmail}
               onChange={(e) => setFormEmail(e.target.value)}
               placeholder="email@example.com"
-            />
-          </Field>
-          <Field>
-            <Label>Phone</Label>
-            <Input
-              name="phone"
-              value={formPhone}
-              onChange={(e) => setFormPhone(e.target.value)}
-              placeholder="Phone number"
             />
           </Field>
         </DialogBody>
@@ -272,12 +281,21 @@ export default function CustomersPage() {
         </DialogDescription>
         <DialogBody>
           <Field>
-            <Label>Name</Label>
+            <Label>First name</Label>
             <Input
-              name="name"
-              value={formName}
-              onChange={(e) => setFormName(e.target.value)}
-              placeholder="Full name"
+              name="firstname"
+              value={formFirstName}
+              onChange={(e) => setFormFirstName(e.target.value)}
+              placeholder="First name"
+            />
+          </Field>
+          <Field>
+            <Label>Last name</Label>
+            <Input
+              name="lastname"
+              value={formLastName}
+              onChange={(e) => setFormLastName(e.target.value)}
+              placeholder="Last name"
             />
           </Field>
           <Field>
@@ -288,15 +306,6 @@ export default function CustomersPage() {
               value={formEmail}
               onChange={(e) => setFormEmail(e.target.value)}
               placeholder="email@example.com"
-            />
-          </Field>
-          <Field>
-            <Label>Phone</Label>
-            <Input
-              name="phone"
-              value={formPhone}
-              onChange={(e) => setFormPhone(e.target.value)}
-              placeholder="Phone number"
             />
           </Field>
         </DialogBody>
@@ -320,7 +329,11 @@ export default function CustomersPage() {
         <DialogDescription>
           Are you sure you want to delete{" "}
           <span className="font-medium text-zinc-200">
-            {deleteCustomer?.name ?? deleteCustomer?.email ?? deleteCustomer?.id}
+            {deleteCustomer
+              ? `${deleteCustomer.firstname ?? ""} ${
+                  deleteCustomer.lastname ?? ""
+                }`.trim() || deleteCustomer.email || deleteCustomer.id
+              : ""}
           </span>
           ? This cannot be undone.
         </DialogDescription>
